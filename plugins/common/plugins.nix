@@ -38,6 +38,8 @@ in {
     };
     trim.enable = true;
     smart-splits.enable = true;
+    # <C-hjkl> across nvim splits and tmux panes; pairs with vim-tmux-navigator in tmux.
+    tmux-navigator.enable = true;
     lualine.enable = true;
     lz-n.enable = true;
     which-key = {
