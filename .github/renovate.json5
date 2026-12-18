@@ -1,0 +1,30 @@
+// Read by .github/workflows/renovate.yaml, which runs Renovate as the
+// homelab GitHub App (credentials from 1Password Connect).
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "github>marcolongol/renovate-config:default.json5",
+    "github>marcolongol/renovate-config:nix.json5",
+  ],
+
+  // No CI checks run here yet, so nothing can be verified before a merge:
+  // every update waits for review.
+  automerge: false,
+
+  customManagers: [
+    {
+      // Self-update the pinned Renovate version in the workflow.
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github/workflows/renovate\\.ya?ml$/"],
+      matchStrings: ["npx --yes renovate@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      datasourceTemplate: "npm",
+      depNameTemplate: "renovate",
+    },
+  ],
+  packageRules: [
+    {
+      matchDepNames: ["renovate"],
+      schedule: ["on the first day of the month"],
+    },
+  ],
+}
