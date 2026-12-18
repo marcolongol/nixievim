@@ -4,12 +4,11 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: [
     "github>marcolongol/renovate-config:default.json5",
+    // Minor, patch, pin and digest updates merge once the required CI
+    // check passes; majors wait for review
+    "github>marcolongol/renovate-config:automerge-minor.json5",
     "github>marcolongol/renovate-config:nix.json5",
   ],
-
-  // No CI checks run here yet, so nothing can be verified before a merge:
-  // every update waits for review.
-  automerge: false,
 
   customManagers: [
     {
