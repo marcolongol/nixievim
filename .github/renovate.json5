@@ -9,4 +9,10 @@
     "github>marcolongol/.github:automerge-minor.json5",
     "github>marcolongol/.github:nix.json5",
   ],
+
+  // The weekly flake.lock refresh from nix.json5 also merges on its own once
+  // CI passes; automerge-minor.json5 doesn't cover lock file maintenance
+  lockFileMaintenance: {
+    automerge: true,
+  },
 }
