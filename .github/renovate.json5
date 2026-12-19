@@ -1,29 +1,12 @@
-// Read by .github/workflows/renovate.yaml, which runs Renovate as the
-// homelab GitHub App (credentials from 1Password Connect).
+// Renovate runs from .github/workflows/renovate.yaml, which calls the shared
+// workflow in marcolongol/.github.
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: [
-    "github>marcolongol/renovate-config:default.json5",
+    "github>marcolongol/.github:default.json5",
     // Minor, patch, pin and digest updates merge once the required CI
     // check passes; majors wait for review
-    "github>marcolongol/renovate-config:automerge-minor.json5",
-    "github>marcolongol/renovate-config:nix.json5",
-  ],
-
-  customManagers: [
-    {
-      // Self-update the pinned Renovate version in the workflow.
-      customType: "regex",
-      managerFilePatterns: ["/^\\.github/workflows/renovate\\.ya?ml$/"],
-      matchStrings: ["npx --yes renovate@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
-      datasourceTemplate: "npm",
-      depNameTemplate: "renovate",
-    },
-  ],
-  packageRules: [
-    {
-      matchDepNames: ["renovate"],
-      schedule: ["on the first day of the month"],
-    },
+    "github>marcolongol/.github:automerge-minor.json5",
+    "github>marcolongol/.github:nix.json5",
   ],
 }
