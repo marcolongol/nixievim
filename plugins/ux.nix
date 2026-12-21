@@ -11,7 +11,13 @@
       vim.o.winwidth = 10
       vim.o.winminwidth = 10
       vim.o.equalalways = false
-      require('windows').setup()
+      -- default ignore list + diffview panels, so autowidth doesn't widen them
+      require('windows').setup({
+        ignore = {
+          buftype = { "quickfix" },
+          filetype = { "NvimTree", "neo-tree", "undotree", "gundo", "DiffviewFiles", "DiffviewFileHistory" },
+        },
+      })
     '';
 
   plugins = {

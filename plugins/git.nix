@@ -20,7 +20,11 @@ in {
     gitignore = {
       enable = true;
     };
-    diffview.enable = true;
+    diffview = {
+      enable = true;
+      # match neo-tree's default width (40)
+      settings.file_panel.win_config.width = 40;
+    };
   };
 
   wKeyList = [
