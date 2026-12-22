@@ -1,31 +1,19 @@
 {
-  self,
-  inputs,
-  ...
-}: {
-  imports = [
-    ./devshell.nix
-    ./home-manager.nix
-  ];
+  imports = [./devshell.nix];
   perSystem = {
-    lib,
-    system,
     pkgs,
+    self',
     ...
   }: {
-    _module.args = {
-      flake = {inherit inputs self;};
-      pkgs = import inputs.nixpkgs {
-        inherit system;
-        overlays = lib.attrValues self.overlays;
-        config.allowUnfree = true;
-      };
-    };
-
     formatter = pkgs.alejandra;
 
-    imports = [
-      (self + /packages)
-    ];
+    # The names from before packagesDir: `nix run`, CI and the README use
+    # them.
+    packages = {
+      default = self'.packages.nixievim;
+      core = self'.packages.nixievim;
+      base = self'.packages.nixievim-base;
+      neovide = self'.packages.nixievim-neovide;
+    };
   };
 }

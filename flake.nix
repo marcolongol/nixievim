@@ -13,6 +13,13 @@
 
     systems.url = "github:nix-systems/default";
 
+    omninix = {
+      url = "github:marcolongol/omninix";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+      inputs.systems.follows = "systems";
+    };
+
     claudecode-nvim = {
       url = "github:coder/claudecode.nvim";
       flake = false;
@@ -25,23 +32,24 @@
   };
 
   outputs = {
-    self,
     systems,
     flake-parts,
+    omninix,
     ...
-  } @ inputs: let
-    inherit (self) outputs;
-  in
+  } @ inputs:
     flake-parts.lib.mkFlake {inherit inputs;} {
       systems = import systems;
-      _module.args = {inherit inputs;};
       imports = [
+        omninix.flakeModules.default
         ./modules/flake
-        ./overlays
-        ./plugins
       ];
-      flake = {
-        inherit outputs;
+
+      omninix = {
+        packagesDir = ./packages;
+        homeModulesDir = ./modules/home;
+        allowUnfree = true;
       };
+
+      flake.nixiePlugins = omninix.lib.discover ./plugins;
     };
 }

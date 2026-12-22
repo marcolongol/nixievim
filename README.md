@@ -33,7 +33,12 @@ nix run "github:marcolongol/nixievim#neovide"   # Neovide GUI wrapper
 
 ```nix
 { inputs, ... }: {
-  imports = [ inputs.nixievim.homeManagerModules.default ];
+  imports = [ inputs.nixievim.homeModules.default ];
+
+  # The module takes its packages from the overlay. Set these where your
+  # nixpkgs is configured (on the NixOS side with `useGlobalPkgs`).
+  nixpkgs.overlays = [ inputs.nixievim.overlays.packages ];
+  nixpkgs.config.allowUnfree = true; # git-conflict.nvim is unfree
 
   programs.nixievim = {
     enable = true;
@@ -46,11 +51,23 @@ nix run "github:marcolongol/nixievim#neovide"   # Neovide GUI wrapper
 | Option | Default | Description |
 | --- | --- | --- |
 | `programs.nixievim.enable` | `false` | Install nixievim |
-| `programs.nixievim.package` | `packages.${system}.default` | Nixievim package to install (e.g. `base`) |
+| `programs.nixievim.package` | `pkgs.nixievim` | Nixievim package to install (e.g. `pkgs.nixievim-base`) |
 | `programs.nixievim.defaultEditor` | `false` | Set `$EDITOR` to `nvim` |
 | `programs.nixievim.neovide.enable` | `false` | Install the Neovide wrapper |
-| `programs.nixievim.neovide.package` | `packages.${system}.neovide` | Neovide wrapper package to install |
+| `programs.nixievim.neovide.package` | `pkgs.nixievim-neovide` | Neovide wrapper package to install |
 | `programs.nixievim.ai.apiKeyFile` | `null` | File with an Anthropic API key for ghost-text completion (minuet). Falls back to `$ANTHROPIC_API_KEY`; without either, completion is manual-only |
+
+The overlay builds nixievim on your nixpkgs. This flake tracks `nixos-unstable`, so on a stable nixpkgs it may not evaluate. Set the two `package` options to this flake's own builds instead (`inputs.nixievim.packages.${system}.default` and `.neovide`), and the overlay isn't needed.
+
+In an [OmniNix](https://github.com/marcolongol/omninix) fleet:
+
+```nix
+omninix = {
+  extraHomeModules.nixievim = inputs.nixievim.homeModules.default;
+  extraOverlays.nixievim = inputs.nixievim.overlays.packages;
+  allowUnfree = true;
+};
+```
 
 ### As a Package
 
