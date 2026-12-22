@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/nixievim-banner.png" alt="nixievim">
+</p>
+
 # Nixievim
 
 [![CI](https://img.shields.io/github/actions/workflow/status/marcolongol/nixievim/ci.yaml?branch=main&label=CI&style=flat-square)](https://github.com/marcolongol/nixievim/actions/workflows/ci.yaml?query=branch%3Amain)
