@@ -8,7 +8,8 @@
   inherit (config.nixievim.mkKey) mkKeymap mkKeymapWithOpts wKeyObj;
 in {
   keymaps = [
-    (mkKeymap "n" "<leader>e" ":Neotree toggle<cr>" "Toggle Neotree")
+    # dir: without it neo-tree prompts and fails when the buffer is outside the cwd
+    (mkKeymap "n" "<leader>e" ":Neotree toggle dir=.<cr>" "Toggle Neotree")
   ];
 
   wKeyList = [

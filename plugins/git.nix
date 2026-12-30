@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   inherit (lib.nixvim) mkRaw;
@@ -26,6 +27,9 @@ in {
       settings.file_panel.win_config.width = 40;
     };
   };
+
+  # Not pkgs.worktree-picker-nvim: this module is also exported on its own, without the overlay
+  extraPlugins = [(pkgs.callPackage ../packages/worktree-picker-nvim.nix {})];
 
   wKeyList = [
     (wKeyObj ["<leader>g" "" "git"])
@@ -82,6 +86,8 @@ in {
 
     (mkKeymap "o" "ih" ":<C-U>Gitsigns select_hunk<CR>" "GitSigns Select Hunk")
     (mkKeymap "x" "ih" ":<C-U>Gitsigns select_hunk<CR>" "GitSigns Select Hunk")
+
+    (mkKeymap "n" "<leader>gw" "<cmd>WorktreePicker<cr>" "Worktrees")
 
     (mkKeymap "n" "<leader>gi" "<cmd>Gitignore<cr>" "Edit/Generate .gitignore")
 

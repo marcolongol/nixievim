@@ -110,7 +110,7 @@ programs.nixvim = {
 - **Language Support**: Nix, Python, Lua, Markdown, Web Development
 - **Modern UI**: Dashboard, snacks.picker, neo-tree, bufferline
 - **Smart Completion**: blink-cmp with multiple sources
-- **Git Integration**: Built-in git workflow tools
+- **Git Integration**: Built-in git workflow tools, worktree picker with git status (`<leader>gw`)
 
 ## Available Modules
 
