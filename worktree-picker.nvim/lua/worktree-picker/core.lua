@@ -36,6 +36,32 @@ local counts = {
 
 local max_name_width = 40
 
+-- Set when git starts Neovim, e.g. for a commit message, and they would apply to every worktree
+local repo_variables = {
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_IMPLICIT_WORK_TREE",
+  "GIT_COMMON_DIR",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_PREFIX",
+}
+
+---@param args string[]
+---@param cwd? string
+---@param on_exit? fun(out: vim.SystemCompleted)
+---@return vim.SystemObj? process nil when git or the folder is missing
+local function git(args, cwd, on_exit)
+  local env = vim.fn.environ()
+  for _, name in ipairs(repo_variables) do
+    env[name] = nil
+  end
+  local opts = { cwd = cwd, env = env, clear_env = true, text = true }
+  local ok, process = pcall(vim.system, vim.list_extend({ "git" }, args), opts, on_exit)
+  return ok and process or nil
+end
+
 ---@param output string of `git worktree list --porcelain`
 ---@return worktree-picker.Worktree[]
 function M.parse_worktrees(output)
@@ -82,18 +108,47 @@ function M.parse_status(output)
   return status
 end
 
----@return worktree-picker.Worktree[]? worktrees nil outside a git repository
-function M.list()
-  local out = vim.system({ "git", "worktree", "list", "--porcelain" }, { text = true }):wait()
-  if out.code ~= 0 then
-    return
+---@param git_dir string
+---@return string? folder
+local function configured_folder(git_dir)
+  local process = git({ "--git-dir=" .. git_dir, "config", "core.worktree" })
+  local folder = process and vim.trim(process:wait().stdout) or ""
+  if folder ~= "" then
+    return vim.uv.fs_realpath(vim.startswith(folder, "/") and folder or vim.fs.joinpath(git_dir, folder))
   end
-  local root = vim.fs.root(vim.fn.getcwd(), ".git")
+end
+
+---@return worktree-picker.Worktree[]? worktrees
+---@return string? problem why there are none
+function M.list()
+  local process = git({ "worktree", "list", "--porcelain" })
+  if not process then
+    return nil, "worktree-picker: git is not installed"
+  end
+  local out = process:wait()
+  if out.code ~= 0 then
+    return nil, "Not in a git repository"
+  end
+  local worktrees = M.parse_worktrees(out.stdout)
+
+  process = git({ "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir", "--show-toplevel" })
+  local git_dir, common_dir, root = unpack(vim.split(process and process:wait().stdout or "", "\n"))
+  -- For the main worktree of a submodule or a --separate-git-dir repo, git lists the git directory
+  if worktrees[1] and root and root ~= "" and git_dir == common_dir then
+    worktrees[1].path = root
+  end
   return vim.tbl_filter(function(worktree)
     worktree.current = worktree.path == root
     -- Prunable worktrees have no folder
-    return vim.fn.isdirectory(worktree.path) == 1
-  end, M.parse_worktrees(out.stdout))
+    if vim.fn.isdirectory(worktree.path) == 0 then
+      return false
+    end
+    if not worktree.current and not vim.uv.fs_stat(worktree.path .. "/.git") then
+      worktree.path = configured_folder(worktree.path)
+    end
+    worktree.folder = worktree.path and vim.fs.basename(worktree.path)
+    return worktree.path ~= nil
+  end, worktrees)
 end
 
 --- Fills in `status` on each worktree, all at the same time.
@@ -101,10 +156,10 @@ end
 ---@param on_update fun() called on the main loop after each one
 function M.load_statuses(worktrees, on_update)
   for _, worktree in ipairs(worktrees) do
-    vim.system(
+    git(
       -- No locks, someone may be committing in that worktree
-      { "git", "--no-optional-locks", "status", "--porcelain=v2", "--branch" },
-      { cwd = worktree.path, text = true },
+      { "--no-optional-locks", "status", "--porcelain=v2", "--branch" },
+      worktree.path,
       vim.schedule_wrap(function(out)
         if out.code == 0 then
           worktree.status = M.parse_status(out.stdout)
@@ -153,19 +208,36 @@ end
 ---@param worktree worktree-picker.Worktree
 ---@param worktrees worktree-picker.Worktree[]
 function M.switch(worktree, worktrees)
-  vim.api.nvim_set_current_dir(worktree.path)
-  local unsaved, failed = require("worktree-picker.buffers").follow(worktree.path, worktrees)
+  if not pcall(vim.api.nvim_set_current_dir, worktree.path) then
+    return vim.notify("worktree-picker: can't open " .. worktree.path, vim.log.levels.ERROR)
+  end
+  local buffers = require("worktree-picker.buffers")
+  buffers.follow_directories(worktree.path, worktrees)
+  local unsaved, failed = buffers.follow(worktree.path, worktrees)
   -- Diffview would follow the current buffer, which may have stayed in the old worktree
   local has_diffview, diffview = pcall(require, "diffview.config")
   if has_diffview then
-    diffview.get_config().default_args.DiffviewOpen = { "-C." }
+    local args = diffview.get_config().default_args
+    local has_path = vim.iter(args.DiffviewOpen):any(function(arg)
+      return vim.startswith(arg, "-C")
+    end)
+    if not has_path then
+      args.DiffviewOpen = vim.list_extend({ "-C." }, args.DiffviewOpen)
+    end
   end
   local message = "Now in " .. vim.fn.fnamemodify(worktree.path, ":~")
   if unsaved > 0 then
     message = ("%s, %d unsaved %s stayed behind"):format(message, unsaved, unsaved == 1 and "file" or "files")
   end
   if #failed > 0 then
-    message = ("%s, failed to open there: %s"):format(message, table.concat(failed, ", "))
+    local files, errors = {}, {}
+    for _, failure in ipairs(failed) do
+      table.insert(files, failure.file)
+      if not vim.list_contains(errors, failure.error) then
+        table.insert(errors, failure.error)
+      end
+    end
+    message = ("%s, failed to open there: %s\n%s"):format(message, table.concat(files, ", "), table.concat(errors, "\n"))
   end
   vim.notify(message)
 end

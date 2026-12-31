@@ -17,7 +17,7 @@ git("-C", repo, "worktree", "add", "-q", "-b", "feat/one", tmp .. "/first tree")
 git("-C", repo, "worktree", "add", "-q", "-b", "feat/" .. ("x"):rep(50), tmp .. "/second")
 vim.fn.writefile({ "new" }, tmp .. "/first tree/untracked")
 
-local function test(name, plugins, command, selected)
+local function test(name, plugins, command, selected, split_keys)
   local nvim = vim.fn.jobstart(
     { vim.v.progpath, "--clean", "--embed", "--cmd", "set rtp^=" .. table.concat(plugins, ","), "file" },
     { rpc = true, cwd = repo }
@@ -101,11 +101,30 @@ local function test(name, plugins, command, selected)
     return not screen():find("feat/one", 1, true)
   end)
   assert(cwd() == second, "cancel changes nothing")
+
+  -- They would open the folder itself
+  for i, key in ipairs(split_keys) do
+    local folder = i % 2 == 1 and "repo" or "first tree"
+    local target = tmp .. "/" .. folder
+    input(command .. "<CR>")
+    wait("opens before " .. key, shows("feat/one"))
+    input((folder:gsub(" ", "<Space>")))
+    wait("selects " .. folder, function()
+      return lua(selected) == target
+    end)
+    input(key)
+    wait(key .. " switches", function()
+      return cwd() == target and lua("return vim.api.nvim_buf_get_name(0)") == target .. "/file"
+    end)
+    assert(lua("return #vim.api.nvim_list_wins()") == 1, key .. " opens no window")
+    input("<Esc>")
+  end
   vim.fn.jobstop(nvim)
   print("ok    " .. name)
 end
 
+local telescope_split_keys = { "<C-x>", "<C-v>", "<C-t>" }
 local telescope_selected = "return (require('telescope.actions.state').get_selected_entry() or {}).path"
-test("snacks", { root, snacks }, ":WorktreePicker", "return Snacks.picker.get()[1]:current().file")
-test("telescope, as the only one installed", { root, telescope, plenary }, ":WorktreePicker", telescope_selected)
-test("telescope extension", { root, telescope, plenary, snacks }, ":Telescope worktree_picker", telescope_selected)
+test("snacks", { root, snacks }, ":WorktreePicker", "return ((Snacks.picker.get()[1] or { current = function() end }):current() or {}).file", { "<C-s>", "<C-v>", "<C-t>" })
+test("telescope, as the only one installed", { root, telescope, plenary }, ":WorktreePicker", telescope_selected, telescope_split_keys)
+test("telescope extension", { root, telescope, plenary, snacks }, ":Telescope worktree_picker", telescope_selected, telescope_split_keys)
