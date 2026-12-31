@@ -110,7 +110,7 @@ programs.nixvim = {
 - **Language Support**: Nix, Python, Lua, Markdown, Web Development
 - **Modern UI**: Dashboard, snacks.picker, neo-tree, bufferline
 - **Smart Completion**: blink-cmp with multiple sources
-- **Git Integration**: Built-in git workflow tools, worktree picker with git status (`<leader>gw`), also usable on its own as [worktree-picker.nvim](worktree-picker.nvim)
+- **Git Integration**: Built-in git workflow tools, worktree picker with git status (`<leader>gw`), also usable on its own as [worktree-picker.nvim](worktree-picker.nvim); quitting lazygit (`<leader>gg`) with `q` in another worktree switches too
 
 ## Available Modules
 
