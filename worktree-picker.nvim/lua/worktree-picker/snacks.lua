@@ -20,7 +20,7 @@ function M.open(worktrees)
     confirm = function(self, item)
       self:close()
       if item then
-        core.switch(item.worktree.path)
+        core.switch(item.worktree, worktrees)
       end
     end,
   })
