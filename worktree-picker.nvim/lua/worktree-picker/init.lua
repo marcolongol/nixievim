@@ -20,9 +20,9 @@ end
 ---@param name? "snacks"|"telescope" instead of the one from setup()
 function M.open(name)
   name = name or chosen
-  local worktrees = core.list()
+  local worktrees, problem = core.list()
   if not worktrees then
-    return vim.notify("Not in a git repository", vim.log.levels.WARN)
+    return vim.notify(problem, vim.log.levels.WARN)
   end
 
   local known = false

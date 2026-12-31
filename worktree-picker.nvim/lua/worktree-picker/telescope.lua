@@ -1,4 +1,5 @@
 local actions = require("telescope.actions")
+local action_set = require("telescope.actions.set")
 local action_state = require("telescope.actions.state")
 local config = require("telescope.config").values
 local finders = require("telescope.finders")
@@ -59,7 +60,8 @@ function M.open(worktrees)
     }),
     sorter = config.generic_sorter({}),
     attach_mappings = function(prompt)
-      actions.select_default:replace(function()
+      -- Not just select_default: the split and tab keys would open the folder
+      action_set.select:replace(function()
         local entry = action_state.get_selected_entry()
         actions.close(prompt)
         if entry then
