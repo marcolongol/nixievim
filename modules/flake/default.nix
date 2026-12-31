@@ -27,7 +27,9 @@
         };
       } ''
         export HOME=$TMPDIR
-        nvim --clean -l ${self'.packages.worktree-picker-nvim}/tests/run.lua
+        cd ${self'.packages.worktree-picker-nvim}/tests
+        nvim --clean -l run.lua
+        nvim --clean -l pickers.lua ${with pkgs.vimPlugins; toString [snacks-nvim telescope-nvim plenary-nvim]}
         touch $out
       '';
   };

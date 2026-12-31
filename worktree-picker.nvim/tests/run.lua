@@ -1,4 +1,4 @@
--- Run by `nix flake check`. It commits to a temporary repo, so it needs git and an identity.
+-- Run by `nix flake check`, with no picker installed. It commits to a temporary repo, so it needs git and an identity.
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
 vim.opt.rtp:prepend(root)
 vim.cmd.runtime("plugin/worktree-picker.lua")
@@ -229,6 +229,48 @@ function tests.a_file_that_fails_to_open_stays()
   eq({ "a/2", "b/1", "b/3" }, listed, "listed buffers")
   vim.o.swapfile = false
   vim.cmd("silent! %bwipeout! | silent! only")
+end
+
+function tests.chooses_a_picker()
+  local plugin = require("worktree-picker")
+  local list, notify, opened, notes = core.list, vim.notify, {}, {}
+  core.list = function()
+    return {}
+  end
+  vim.notify = function(message)
+    table.insert(notes, message)
+  end
+  local function install(name, module)
+    package.loaded[module] = {}
+    package.loaded["worktree-picker." .. name] = {
+      open = function()
+        table.insert(opened, name)
+      end,
+    }
+  end
+  local function open(picker)
+    opened, notes = {}, {}
+    plugin.setup({ picker = picker })
+    plugin.open()
+    return opened[1] or notes[1]
+  end
+
+  eq("worktree-picker: install snacks.nvim, or telescope.nvim with plenary.nvim", open(), "none installed")
+  eq("worktree-picker: snacks.nvim is not installed", open("snacks"), "snacks missing")
+  install("telescope", "telescope.pickers")
+  eq("telescope", open(), "fallback")
+  eq("worktree-picker: snacks.nvim is not installed", open("snacks"), "no fallback for an explicit choice")
+  install("snacks", "snacks")
+  eq("snacks", open(), "default")
+  eq("telescope", open("telescope"), "option")
+  eq('worktree-picker: unknown picker "fzf", use "snacks" or "telescope"', open("fzf"), "unknown value")
+  eq({ 0, 1 }, { #opened, #notes }, "one notification")
+
+  plugin.setup()
+  core.list, vim.notify = list, notify
+  for _, module in ipairs({ "snacks", "worktree-picker.snacks", "telescope.pickers", "worktree-picker.telescope" }) do
+    package.loaded[module] = nil
+  end
 end
 
 function tests.real_repo()
