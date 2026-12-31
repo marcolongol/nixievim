@@ -26,6 +26,9 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+            # Has most plugins prebuilt, so CI rarely depends on their Git hosts
+            extra-substituters = https://nix-community.cachix.org
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
 
       - name: Check the flake
         run: nix flake check --print-build-logs
