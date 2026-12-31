@@ -15,6 +15,21 @@ in {
     })
   '';
 
+  autoCmd = [
+    {
+      # Not picker.on_show: sources that set their own would override it
+      desc = "Leave insert mode when a picker list gets focus";
+      event = "BufEnter";
+      callback = mkRaw ''
+        function(ev)
+          if vim.bo[ev.buf].filetype == "snacks_picker_list" then
+            vim.cmd.stopinsert()
+          end
+        end
+      '';
+    }
+  ];
+
   plugins.snacks = {
     enable = true;
     settings = {
@@ -41,11 +56,17 @@ in {
 
       picker = {
         enabled = true;
+        # Open in normal mode, except where searching comes first
+        focus = "list";
+        sources.files.focus = "input";
+        sources.grep.focus = "input";
+        sources.lsp_workspace_symbols.focus = "input";
         sources.buffers.win.input.keys = mkRaw ''
           {
             ["<c-d>"] = { "bufdelete", mode = { "i", "n" } },
           }
         '';
+        sources.buffers.win.list.keys."<c-d>" = "bufdelete";
       };
 
       dashboard = {
