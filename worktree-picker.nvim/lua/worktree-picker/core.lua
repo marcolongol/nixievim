@@ -150,15 +150,24 @@ function M.row(worktree, worktrees)
   return row
 end
 
----@param path string
-function M.switch(path)
-  vim.api.nvim_set_current_dir(path)
-  -- Diffview would follow the open buffer, which is still in the old worktree
+---@param worktree worktree-picker.Worktree
+---@param worktrees worktree-picker.Worktree[]
+function M.switch(worktree, worktrees)
+  vim.api.nvim_set_current_dir(worktree.path)
+  local unsaved, failed = require("worktree-picker.buffers").follow(worktree.path, worktrees)
+  -- Diffview would follow the current buffer, which may have stayed in the old worktree
   local has_diffview, diffview = pcall(require, "diffview.config")
   if has_diffview then
     diffview.get_config().default_args.DiffviewOpen = { "-C." }
   end
-  vim.notify("Now in " .. vim.fn.fnamemodify(path, ":~"))
+  local message = "Now in " .. vim.fn.fnamemodify(worktree.path, ":~")
+  if unsaved > 0 then
+    message = ("%s, %d unsaved %s stayed behind"):format(message, unsaved, unsaved == 1 and "file" or "files")
+  end
+  if #failed > 0 then
+    message = ("%s, failed to open there: %s"):format(message, table.concat(failed, ", "))
+  end
+  vim.notify(message)
 end
 
 return M

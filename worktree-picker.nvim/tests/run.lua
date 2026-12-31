@@ -87,6 +87,150 @@ function tests.setup_changes_symbols()
   core.symbols = before
 end
 
+function tests.open_files_follow()
+  local follow = require("worktree-picker.buffers").follow
+  local tmp = vim.uv.fs_realpath(vim.fn.tempname():match("(.*)/")) .. "/follow"
+  local main, nested, similar = tmp .. "/repo", tmp .. "/repo/.claude/worktrees/x", tmp .. "/repo-2"
+  local worktrees = { { path = main }, { path = nested } }
+  local lines = vim.tbl_map(tostring, vim.fn.range(1, 100))
+  for _, root in ipairs({ main, nested, similar }) do
+    vim.fn.mkdir(root .. "/dir", "p")
+    for _, file in ipairs({ "split.lua", "dir/hidden", "unsaved", "diffed", "fixed", "special" }) do
+      vim.fn.writefile(lines, root .. "/" .. file)
+    end
+  end
+  vim.fn.writefile(lines, main .. "/only-main")
+  vim.fn.writefile(lines, main .. "/shorter")
+  vim.fn.writefile({ "1", "2" }, nested .. "/shorter")
+  vim.uv.fs_symlink(main, tmp .. "/link")
+
+  local function listed()
+    local names = {}
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.bo[buf].buflisted then
+        table.insert(names, vim.api.nvim_buf_get_name(buf):sub(#tmp + 2))
+      end
+    end
+    table.sort(names)
+    return names
+  end
+  local function shown(win)
+    return vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win)):sub(#tmp + 2)
+  end
+  local function view(win)
+    return vim.api.nvim_win_call(win, vim.fn.winsaveview)
+  end
+  local function open(command, file, line)
+    vim.cmd({ cmd = command, args = { file } })
+    vim.api.nvim_win_set_cursor(0, { line or 1, 0 })
+    return vim.api.nvim_get_current_win()
+  end
+
+  vim.o.lines, vim.o.columns = 60, 100
+  vim.cmd("filetype on")
+  open("edit", main .. "/dir/hidden")
+  open("edit", main .. "/only-main")
+  open("edit", similar .. "/split.lua")
+  open("edit", main .. "/unsaved")
+  local unsaved = vim.api.nvim_get_current_buf()
+  vim.api.nvim_buf_set_lines(unsaved, 0, -1, false, { "precious" })
+  local top = open("edit", main .. "/split.lua", 50)
+  local bottom = open("split", main .. "/split.lua", 90)
+  local shorter = open("split", tmp .. "/link/shorter", 80)
+  local fixed = open("split", main .. "/fixed")
+  vim.wo[fixed].winfixbuf = true
+  local tab = open("tabnew", main .. "/split.lua", 20)
+  local diff = open("split", main .. "/diffed")
+  vim.wo[diff].diff = true
+  vim.cmd.new()
+  vim.bo.buftype = "nofile"
+  vim.api.nvim_buf_set_name(0, main .. "/special")
+  vim.cmd.new()
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "unnamed" })
+  vim.api.nvim_set_current_win(bottom)
+
+  local before, views = listed(), { view(top), view(bottom), view(tab) }
+  eq(1, follow(nested, worktrees), "unsaved count")
+
+  local x = "repo/.claude/worktrees/x/"
+  eq({
+    "",
+    "repo-2/split.lua",
+    x .. "dir/hidden",
+    x .. "shorter",
+    x .. "split.lua",
+    "repo/diffed",
+    "repo/fixed",
+    "repo/only-main",
+    "repo/special",
+    "repo/unsaved",
+  }, listed(), "listed buffers, no duplicates")
+  for _, win in ipairs({ top, bottom, tab }) do
+    eq(x .. "split.lua", shown(win), "window follows")
+  end
+  eq(views, { view(top), view(bottom), view(tab) }, "cursor and scroll")
+  eq(2, view(shorter).lnum, "clamped cursor")
+  eq(bottom, vim.api.nvim_get_current_win(), "current window")
+  eq("repo/diffed", shown(diff), "diff window")
+  eq("repo/fixed", shown(fixed), "winfixbuf window")
+  eq("lua", vim.bo[vim.api.nvim_win_get_buf(top)].filetype, "filetype")
+  eq(false, vim.api.nvim_buf_is_loaded(vim.fn.bufnr(nested .. "/dir/hidden")), "hidden buffer loads lazily")
+  eq({ "precious" }, vim.api.nvim_buf_get_lines(unsaved, 0, -1, false), "unsaved text")
+  eq(true, vim.bo[unsaved].modified, "still unsaved")
+
+  eq(0, follow(main, worktrees), "nothing unsaved outside the target")
+  eq(before, listed(), "there and back")
+  eq(views, { view(top), view(bottom), view(tab) }, "cursor and scroll after coming back")
+  eq(bottom, vim.api.nvim_get_current_win(), "current window after coming back")
+
+  vim.wo[fixed].winfixbuf = false
+  vim.cmd("silent! %bwipeout! | silent! tabonly | silent! only")
+end
+
+function tests.a_file_that_fails_to_open_stays()
+  local follow = require("worktree-picker.buffers").follow
+  local tmp = vim.uv.fs_realpath(vim.fn.tempname():match("(.*)/")) .. "/swap"
+  local worktrees = { { path = tmp .. "/a" }, { path = tmp .. "/b" } }
+  for _, worktree in ipairs(worktrees) do
+    vim.fn.mkdir(worktree.path, "p")
+    for _, file in ipairs({ "1", "2", "3" }) do
+      vim.fn.writefile({ "x", "y", "z" }, worktree.path .. "/" .. file)
+    end
+  end
+  vim.o.directory, vim.o.updatecount, vim.o.swapfile = tmp, 200, true
+
+  -- Killed like in a crash, so its swap file stays
+  local crashed = vim.system({
+    vim.v.progpath, "--clean", "--headless", "--cmd", "set directory=" .. tmp,
+    tmp .. "/b/2", "+call setline(1, 'lost')", "+preserve",
+  })
+  assert(vim.wait(5000, function() return vim.uv.fs_stat(tmp .. "/2.swp") ~= nil end), "no swap file")
+  crashed:kill("sigkill")
+  crashed:wait()
+
+  vim.cmd.edit(tmp .. "/a/1")
+  vim.cmd.split(tmp .. "/a/2")
+  vim.api.nvim_win_set_cursor(0, { 3, 0 })
+  vim.cmd.split(tmp .. "/a/2")
+  vim.cmd.split(tmp .. "/a/3")
+  local unsaved, failed = follow(tmp .. "/b", worktrees)
+  eq(0, unsaved, "unsaved")
+  eq({ "2" }, failed, "failed")
+
+  local function names(list)
+    return vim.tbl_map(function(buf)
+      return vim.api.nvim_buf_get_name(buf):sub(#tmp + 2)
+    end, list)
+  end
+  eq({ "b/3", "a/2", "a/2", "b/1" }, names(vim.tbl_map(vim.api.nvim_win_get_buf, vim.api.nvim_list_wins())), "windows")
+  eq({ 3, 0 }, vim.api.nvim_win_get_cursor(vim.api.nvim_list_wins()[3]), "cursor in the restored window")
+  local listed = names(vim.tbl_filter(function(buf) return vim.bo[buf].buflisted end, vim.api.nvim_list_bufs()))
+  table.sort(listed)
+  eq({ "a/2", "b/1", "b/3" }, listed, "listed buffers")
+  vim.o.swapfile = false
+  vim.cmd("silent! %bwipeout! | silent! only")
+end
+
 function tests.real_repo()
   local tmp = vim.uv.fs_realpath(vim.fn.tempname():match("(.*)/"))
   local repo, linked = tmp .. "/repo", tmp .. "/linked tree"
@@ -127,12 +271,19 @@ function tests.real_repo()
   eq({}, worktrees[1].status, "clean")
   eq({ modified = 1, untracked = 1 }, worktrees[2].status, "dirty")
 
+  vim.cmd.edit(repo .. "/file")
   vim.cmd.lcd(tmp)
-  core.switch(linked)
+  core.switch(worktrees[2], worktrees)
+  eq(linked .. "/file", vim.api.nvim_buf_get_name(0), "open file")
   eq(linked, vim.fn.getcwd(), "window cwd")
   eq(linked, vim.fn.getcwd(-1, -1), "global cwd")
   eq("Now in " .. vim.fn.fnamemodify(linked, ":~"), notes[2], "notification")
   eq({ false, true }, vim.tbl_map(function(w) return w.current end, core.list()), "current after the switch")
+
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "unsaved" })
+  core.switch(worktrees[1], worktrees)
+  eq(linked .. "/file", vim.api.nvim_buf_get_name(0), "unsaved file stays")
+  assert(notes[3]:find(", 1 unsaved file stayed behind$"), notes[3])
 end
 
 local failed = 0
