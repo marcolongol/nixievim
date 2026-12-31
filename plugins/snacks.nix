@@ -52,7 +52,6 @@ in {
       notifier.enabled = false;
 
       terminal.enabled = true;
-      lazygit.enabled = true;
 
       picker = {
         enabled = true;
@@ -173,7 +172,7 @@ in {
   ];
 
   keymaps = [
-    (mkKeymap "n" "<leader>gg" "<cmd>lua Snacks.lazygit()<cr>" "LazyGit")
+    (mkKeymap "n" "<leader>gg" "<cmd>LazyGit<cr>" "LazyGit")
 
     # LSP navigation
     (mkKeymap "n" "gd" "<cmd>lua Snacks.picker.lsp_definitions()<cr>" "Go to Definition")

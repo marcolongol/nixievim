@@ -26,37 +26,10 @@ in {
       # match neo-tree's default width (40)
       settings.file_panel.win_config.width = 40;
     };
-    # Quitting lazygit in another worktree switches like <leader>gw
-    snacks.settings.lazygit = {
-      # One path per Neovim: snacks reuses a hidden lazygit only if env is unchanged
-      env.LAZYGIT_NEW_DIR_FILE = mkRaw "vim.fn.tempname()";
-      win.on_buf = mkRaw ''
-        function(self)
-          local file = vim.b[self.buf].snacks_terminal.env.LAZYGIT_NEW_DIR_FILE
-          -- Not self:on(), snacks drops those autocmds when it closes the window
-          vim.api.nvim_create_autocmd("TermClose", {
-            buffer = self.buf,
-            once = true,
-            callback = function()
-              local ok, lines = pcall(vim.fn.readfile, file)
-              os.remove(file)
-              -- lazygit also writes the file when it is killed
-              if vim.v.event.status ~= 0 or not ok or not lines[1] then return end
-              local dir = vim.uv.fs_realpath(lines[1])
-              -- Wait for the float to close, so it isn't the current window
-              vim.schedule(function()
-                local core = require("worktree-picker.core")
-                local worktrees = core.list() or {}
-                for _, worktree in ipairs(worktrees) do
-                  if worktree.path == dir and not worktree.current then
-                    return core.switch(worktree, worktrees)
-                  end
-                end
-              end)
-            end,
-          })
-        end
-      '';
+    lazygit = {
+      enable = true;
+      # Quitting with q in another worktree moves Neovim there
+      settings.worktree_switch = 1;
     };
   };
 
