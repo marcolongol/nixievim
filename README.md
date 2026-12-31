@@ -101,7 +101,7 @@ programs.nixvim = {
 ## Configuration Variants
 
 **Base**: Essential plugins (neo-tree, treesitter, git, bufferline)
-**Core**: Full setup with AI tools, LSP, telescope, completion, language support
+**Core**: Full setup with AI tools, LSP, snacks.picker, completion, language support
 **Neovide**: Core wrapped for the [Neovide](https://neovide.dev) GUI — includes transparency, animations, font config, and a `.desktop` entry for launcher integration
 
 ## Features
@@ -110,7 +110,7 @@ programs.nixvim = {
 - **Language Support**: Nix, Python, Lua, Markdown, Web Development
 - **Modern UI**: Dashboard, snacks.picker, neo-tree, bufferline
 - **Smart Completion**: blink-cmp with multiple sources
-- **Git Integration**: Built-in git workflow tools, worktree picker with git status (`<leader>gw`)
+- **Git Integration**: Built-in git workflow tools, worktree picker with git status (`<leader>gw`), also usable on its own as [worktree-picker.nvim](worktree-picker.nvim)
 
 ## Available Modules
 
