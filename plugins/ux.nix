@@ -1,22 +1,20 @@
-{
-  pkgs,
-  ...
-}: {
+{pkgs, ...}: {
   extraPlugins = [
-    pkgs.vimPlugins.windows-nvim
+    pkgs.vimPlugins.focus-nvim
   ];
   extraConfigLua =
     # lua
     ''
-      vim.o.winwidth = 10
-      vim.o.winminwidth = 10
       vim.o.equalalways = false
-      -- default ignore list + diffview panels, so autowidth doesn't widen them
-      require('windows').setup({
-        ignore = {
-          buftype = { "quickfix" },
-          filetype = { "NvimTree", "neo-tree", "undotree", "gundo", "DiffviewFiles", "DiffviewFileHistory" },
-        },
+      -- panels that keep their own size
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = { "qf", "neo-tree", "trouble", "claudecode", "DiffviewFiles", "DiffviewFileHistory" },
+        callback = function(ev) vim.b[ev.buf].focus_disable = true end,
+      })
+      require("focus").setup({
+        commands = false,
+        autoresize = { minwidth = 10 },
+        ui = { cursorline = false, signcolumn = false },
       })
     '';
 
