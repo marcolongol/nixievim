@@ -107,7 +107,7 @@ programs.nixvim = {
 ## Features
 
 - **AI Integration**: Claude Code, GitHub Copilot
-- **Language Support**: Nix, Python, Lua, Markdown, Web Development
+- **Language Support**: Nix, Python, Lua, Markdown, Web Development, Blood
 - **Modern UI**: Dashboard, snacks.picker, neo-tree, bufferline
 - **Smart Completion**: blink-cmp with multiple sources
 - **Git Integration**: Built-in git workflow tools, worktree picker with git status (`<leader>gw`), also usable on its own as [worktree-picker.nvim](worktree-picker.nvim); quitting lazygit (`<leader>gg`) with `q` in another worktree switches too
@@ -115,7 +115,7 @@ programs.nixvim = {
 ## Available Modules
 
 **Core**: `common`, `neo-tree`, `snacks`, `treesitter`, `git`, `bufferline`
-**Languages**: `lang.nix`, `lang.python`, `lang.lua`, `lang.md`, `lang.webdev`
+**Languages**: `lang.nix`, `lang.python`, `lang.lua`, `lang.md`, `lang.webdev`, `lang.blood`
 **Tools**: `ai`, `lsp`, `blink-cmp`, `firenvim`, `ux`, `neovide`
 
 ## Requirements

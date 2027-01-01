@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "blood-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798774459,
+        "narHash": "sha256-/a60eHfu/ldh/bxpkOPs7jRMz795FfBKU24hJVZp5nI=",
+        "owner": "grisetio",
+        "repo": "blood-nix",
+        "rev": "099288efcd8903807f3d17ecc854bed8f050d4e5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "grisetio",
+        "repo": "blood-nix",
+        "type": "github"
+      }
+    },
     "claudecode-nvim": {
       "flake": false,
       "locked": {
@@ -152,6 +172,7 @@
     },
     "root": {
       "inputs": {
+        "blood-nix": "blood-nix",
         "claudecode-nvim": "claudecode-nvim",
         "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs",
