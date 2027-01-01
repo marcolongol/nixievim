@@ -29,6 +29,11 @@
       url = "github:prismatic-koi/nvim-sops";
       flake = false;
     };
+
+    blood-nix = {
+      url = "github:grisetio/blood-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
